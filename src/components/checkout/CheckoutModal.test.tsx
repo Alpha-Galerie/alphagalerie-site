@@ -243,12 +243,13 @@ describe('CheckoutModal: Entrega Programada (Pex)', () => {
     return submitPedidoMock.mock.calls[0][0];
   }
 
-  it('vem marcada, mostra quando chega e avisa a loja nas observações', async () => {
+  it('vem marcada, mostra a entrega sem prometer data e avisa a loja nas observações', async () => {
     render(<CheckoutModal onClose={vi.fn()} />);
     fillRequiredFields();
 
     expect(screen.getByLabelText(/Entrega Programada/)).toBeChecked();
-    expect(screen.getByText('Chega amanhã, sábado (26/09)')).toBeInTheDocument();
+    expect(screen.getByText('Entrega para a sua região')).toBeInTheDocument();
+    expect(screen.queryByText(/mesmo dia|Chega amanhã/)).not.toBeInTheDocument();
     expect(screen.getByLabelText(/Motoboy · Gênesis/)).not.toBeChecked();
 
     // R$ 100 (sem preço Pix próprio) + R$ 20 (programada no Gênesis).

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { useCartStore } from '../../store/cart';
 import { useCheckout } from '../../hooks/useCheckout';
 import { loadMercadoPago } from '../../lib/mercadopago';
-import { calcularEntregaProgramada, calcularFrete, FRETE_BENEFICIO_A_PARTIR, freteComBeneficio, PEX_CORTE_TEXTO } from '../../lib/frete';
+import { calcularEntregaProgramada, calcularFrete, FRETE_BENEFICIO_A_PARTIR, freteComBeneficio } from '../../lib/frete';
 import type { FreteResult } from '../../lib/frete';
 import type { Pedido } from '../../types';
 import PixPayment from './PixPayment';
@@ -602,8 +602,7 @@ export default function CheckoutModal({ onClose }: CheckoutModalProps) {
                         <span className={styles.optBox}>
                           <span className={styles.optBoxText}>
                             <strong>{programada.label}</strong>
-                            <small className={styles.optPrazo}>{programada.prazo}</small>
-                            <small>Pedidos até {PEX_CORTE_TEXTO} saem no mesmo dia · seg. a sáb., exceto feriados</small>
+                            <small className={styles.optPrazo}>Entrega para a sua região</small>
                           </span>
                           <span className={styles.optPreco}>{fmt(precoEntrega(programada.valor, 'programada'))}</span>
                         </span>
@@ -624,7 +623,7 @@ export default function CheckoutModal({ onClose }: CheckoutModalProps) {
                   <div className={styles.freteBox}>
                     <span className={styles.freteLabel}>
                       {programada.label} · {programada.regiao}
-                      <small className={styles.fretePrazo}>{programada.prazo}</small>
+                      <small className={styles.fretePrazo}>Entrega para a sua região</small>
                     </span>
                     <span className={styles.freteValor}>{fmt(freteValor)}</span>
                   </div>
