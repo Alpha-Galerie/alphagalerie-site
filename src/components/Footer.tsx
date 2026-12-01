@@ -105,21 +105,7 @@ const Footer: FC<FooterProps> = ({ semEndereco = false }) => {
 
         {!semEndereco && (
         <div>
-          <p className={styles.colTitle}>Onde estamos</p>
-          <address className={styles.endereco}>
-            Alphaville · Barueri, SP
-            <br />
-            <span className={styles.semRetirada}>Atendimento online, com entrega na região. Sem retirada no local.</span>
-          </address>
-          {/* Mapa só da região (sem endereço): mostra que a loja é de Alphaville. */}
-          <iframe
-            className={styles.mapa}
-            title="Mapa de Alphaville, Barueri"
-            src="https://www.google.com/maps?q=Alphaville,+Barueri+-+SP&z=13&output=embed"
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-          />
-          <p className={styles.colTitle} style={{ marginTop: '1.25rem' }}>Horário de atendimento</p>
+          <p className={styles.colTitle}>Horário de atendimento</p>
           <ul className={styles.contactList}>
             {horarios(loja).map((h) => (
               <li key={h.dias}>{h.dias} · {h.horas}</li>
