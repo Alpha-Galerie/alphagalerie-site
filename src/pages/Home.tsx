@@ -5,9 +5,11 @@ import { useVisita } from '../hooks/useVisita';
 import { useOfertaSaida } from '../hooks/useOfertaSaida';
 import { useAllCategories } from '../hooks/useAllCategories';
 import { paramsDaVitrine } from '../lib/busca';
+import { registrarInteresse } from '../lib/interesse';
 import RecuperacaoPopup from '../components/RecuperacaoPopup';
 import AnnouncementBar from '../components/AnnouncementBar';
-import HeroSection from '../components/HeroSection';
+import AppTopo from '../components/AppTopo';
+import AppTabBar from '../components/AppTabBar';
 import Header from '../components/Header';
 import ProductGrid from '../components/ProductGrid';
 import DestaquesSection from '../components/DestaquesSection';
@@ -38,6 +40,13 @@ export default function Home() {
   const [initialSubcat] = useState<string | null>(() => urlParams.get('sub'));
 
   useVisita();
+
+  // A barra inferior (celular) precisa de espaço no fim da página e empurra
+  // os botões flutuantes para cima; a classe sai quando a home desmonta.
+  useEffect(() => {
+    document.body.classList.add('tem-tabbar');
+    return () => document.body.classList.remove('tem-tabbar');
+  }, []);
 
   const [popupOpen, fecharPopup] = useOfertaSaida();
 
@@ -98,6 +107,17 @@ export default function Home() {
     );
   }
 
+  // Toque num departamento do topo: abre a vitrine já filtrada.
+  function escolherDepartamento(id: number) {
+    setCategoryId(id);
+    levarFiltroAoEndereco(id, null);
+    const cat = allCategorias.find((c) => c.id === id);
+    if (cat) registrarInteresse({ tipo: 'categoria', termo: cat.nome });
+    setTimeout(() => {
+      document.getElementById('produtos')?.scrollIntoView({ behavior: 'smooth' });
+    }, 50);
+  }
+
   function closeProductModal() {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
@@ -111,28 +131,23 @@ export default function Home() {
       <AnnouncementBar />
       <Header onOpenCart={() => setCartOpen(true)} />
 
-      <HeroSection />
+      <AppTopo onEscolherDepartamento={escolherDepartamento} />
 
       <BlackNovemberSection />
 
-      <ClubeSection />
+      <DestaquesSection />
 
       <KitsSection />
-
-      <DestaquesSection />
 
       <main id="main-content">
         <div className="section-head">
           <div>
-            <div className="section-eyebrow">
-              <span className="num">02</span> Vitrine
-            </div>
             <h2 className="section-title">
-              A vitrine, <em>refinada</em>.
+              Todos os <em>produtos</em>
             </h2>
           </div>
           <p className="section-sub">
-            Da seda artesanal ao charuto raro. Cada peça selecionada com cuidado para quem busca qualidade.
+            Escolha o departamento e adicione direto ao carrinho.
           </p>
         </div>
 
@@ -144,6 +159,9 @@ export default function Home() {
           onFiltroChange={levarFiltroAoEndereco}
         />
       </main>
+
+      <ClubeSection />
+
       <HempSection />
 
       <MarcasBand />
@@ -171,6 +189,7 @@ export default function Home() {
       <MontaKitBotao flutuante />
       <MontaKit />
       <AddedToCartToast onOpenCart={() => setCartOpen(true)} />
+      <AppTabBar onOpenCart={() => setCartOpen(true)} />
 
       {popupOpen && (
         <RecuperacaoPopup onClose={fecharPopup} />

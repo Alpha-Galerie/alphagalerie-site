@@ -100,15 +100,17 @@ export default function ClubeSection() {
     <section className={styles.section} id="clube" aria-label={clube.nome}>
       <div className={styles.inner}>
         <div className={styles.texto}>
-          <p className={styles.eyebrow}>{clube.nome} · cashback e fidelidade</p>
+          <p className={styles.eyebrow}>{clube.nome} · cashback</p>
           <h2 className={styles.title}>
-            Comprou, <em>pontuou</em>.
+            Comprou, <em>ganhou</em>.
           </h2>
           <p className={styles.regra}>
-            Cada compra no site vira pontos, e os pontos viram desconto. Cada lote vale
-            {' '}{clube.validadeDias} dias.
+            <strong>{volta}% de volta</strong> em toda compra no site, para usar como desconto na próxima.
           </p>
 
+          {/* Detalhes recolhidos: quem quer só comprar não precisa ler o regulamento. */}
+          <details className={styles.detalhes}>
+          <summary>Como funciona</summary>
           <ul className={styles.beneficios}>
             {beneficios.map((b) => (
               <li key={b.titulo}>
@@ -126,8 +128,10 @@ export default function ClubeSection() {
               <> ({clube.cupomValores.map((v) => `${formatarReais(v)} = ${formatarPontos(custoCupom(v, clube))}`).join(' · ')})</>
             )}
             , válido por {clube.cupomValidadeDias} dias.{' '}
+            Os pontos valem {clube.validadeDias} dias.{' '}
             <Link to="/alpha-club" className={styles.link}>Regulamento completo →</Link>
           </p>
+          </details>
         </div>
 
         <div className={styles.consulta}>

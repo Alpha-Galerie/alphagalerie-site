@@ -149,8 +149,9 @@ button {
 /* Very small phones: fall back to single column only on very narrow screens (<=320px) */
 /* Small phones: single column on narrow screens (<=480px) */
 @media (max-width: 480px) {
+  /* Duas colunas também no celular: mais produto na tela, menos rolagem. */
   .products-grid-responsive {
-    grid-template-columns: repeat(1, 1fr) !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 10px !important;
   }
 }
@@ -224,5 +225,39 @@ button {
   }
   to {
     transform: translateX(-50%);
+  }
+}
+
+/* Home em formato de app (celular): espaço para a barra inferior, botões
+   flutuantes acima dela e filtros da vitrine numa linha só, de arrastar. */
+@media (max-width: 767px) {
+  .products-section {
+    padding-top: 8px;
+  }
+
+  body.tem-tabbar {
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+
+  .filter-scroll {
+    flex-wrap: nowrap !important;
+    margin-left: -16px;
+    margin-right: -16px;
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .filter-scroll > button {
+    flex: none;
+  }
+
+  .vitrine-filtros {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: rgba(10, 10, 10, 0.96);
+    padding-top: 10px !important;
+    padding-bottom: 10px !important;
+    margin-bottom: 16px !important;
   }
 }

@@ -113,6 +113,15 @@ export default function ProductGrid({
   }, [categoryId]);
   useEffect(() => { setPage(0); }, [search, activeSubcat, activeMarca]);
 
+  // No celular a barra de departamentos é de arrastar: o escolhido (inclusive
+  // pelo topo da home) tem que aparecer na tela, não ficar escondido à direita.
+  useEffect(() => {
+    const ativo = document.querySelector<HTMLElement>('.vitrine-filtros [aria-pressed="true"]');
+    const barra = ativo?.parentElement;
+    if (!ativo || !barra || barra.scrollWidth <= barra.clientWidth) return;
+    barra.scrollTo?.({ left: ativo.offsetLeft - 16, behavior: 'smooth' });
+  }, [categoryId]);
+
   useEffect(() => {
     function aoBuscar(e: Event) {
       const termo = (e as CustomEvent<string>).detail;
@@ -240,7 +249,7 @@ export default function ProductGrid({
     >
       {/* Filtro de categorias */}
       <div
-        className="filter-scroll"
+        className="filter-scroll vitrine-filtros"
         style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 48, paddingBottom: 32, borderBottom: '1px solid #1a1a1a', overflowX: 'auto', WebkitOverflowScrolling: 'touch' as React.CSSProperties['WebkitOverflowScrolling'], scrollbarWidth: 'none' as React.CSSProperties['scrollbarWidth'] }}
         role="group"
         aria-label="Filtrar por categoria"
@@ -248,6 +257,7 @@ export default function ProductGrid({
         <button
           type="button"
           onClick={() => { onCategoryChange(null); setActiveSubcat(null); onFiltroChange?.(null, null); }}
+          aria-pressed={categoryId === null}
           style={{
             ...btnBase,
             border: `1px solid ${categoryId === null ? '#c9a961' : '#222'}`,
@@ -267,6 +277,7 @@ export default function ProductGrid({
               onFiltroChange?.(cat.id, null);
               registrarInteresse({ tipo: 'categoria', termo: cat.nome });
             }}
+            aria-pressed={categoryId === cat.id}
             style={{
               ...btnBase,
               border: `1px solid ${categoryId === cat.id ? '#c9a961' : '#222'}`,
