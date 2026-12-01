@@ -1,6 +1,9 @@
 -- KIT DIVERSOS (produto 489): o cliente via só "Adicionar ao carrinho",
 -- sem saber qual aparelho levava. Cadastra os 4 aparelhos em estoque como
 -- variações (uma unidade de cada, preço do produto) com a foto da caixa.
+-- A sequência do id estava atrás do maior id já gravado.
+select setval(pg_get_serial_sequence('public.variacoes', 'id'), (select max(id) from public.variacoes));
+
 insert into public.variacoes (produto_id, nome, preco, estoque, ordem, ativo, imagem_url)
 select 489, v.nome, null, 1, v.ordem, true, v.imagem_url
 from (values
