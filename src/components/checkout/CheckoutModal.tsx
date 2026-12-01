@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { useCartStore } from '../../store/cart';
 import { useCheckout } from '../../hooks/useCheckout';
 import { loadMercadoPago } from '../../lib/mercadopago';
-import { calcularEntregaProgramada, calcularFrete, FRETE_BENEFICIO_A_PARTIR, freteComBeneficio } from '../../lib/frete';
+import { calcularEnvio, FRETE_BENEFICIO_A_PARTIR, freteComBeneficio } from '../../lib/frete';
 import type { FreteResult } from '../../lib/frete';
 import type { Pedido } from '../../types';
 import PixPayment from './PixPayment';
@@ -144,16 +144,11 @@ export default function CheckoutModal({ onClose }: CheckoutModalProps) {
   const [cepLoading, setCepLoading] = useState(false);
   const numeroRef = useRef<HTMLInputElement>(null);
 
-  // Onde a Pex atende, o cliente escolhe: Entrega Programada (mais barata,
-  // sai na coleta do meio-dia) ou motoboy. A programada vem marcada.
-  const [modalidade, setModalidade] = useState<'programada' | 'motoboy'>('programada');
-  // A Pex vai além da região do motoboy (capital, Grande SP, Campinas): lá
-  // ela é a única opção, e o motoboy fica "a combinar" fora da tela.
-  const freteMotoboy = calcularFrete(cep, bairro);
-  const programada = calcularEntregaProgramada(cep);
-  const temMotoboy = freteMotoboy.valor > 0;
-  const usaProgramada = programada !== null && (modalidade === 'programada' || !temMotoboy);
-  const frete: FreteResult = usaProgramada ? programada : freteMotoboy;
+  // Envio por Correios ou transportadora, despachado pela loja: o cliente
+  // vê o prazo estimado pelo CEP; o valor é grátis acima do benefício ou
+  // cotado pela loja e combinado no WhatsApp.
+  const envio = calcularEnvio(cep);
+  const frete: FreteResult = envio ?? { valor: 0, label: '' };
 
   // Cartão paga o preço de venda (a taxa do Mercado Pago sai dele); Pix paga
   // o preço Pix de cada produto. Não há desconto de Pix por cima.
@@ -168,11 +163,10 @@ export default function CheckoutModal({ onClose }: CheckoutModalProps) {
     if (cupomAtivo.tipo === 'fixo') return Math.min(cupomAtivo.valor, subtotal);
     return 0;
   })();
-  // Acima de R$ 200 em produtos: Entrega Programada grátis, motoboy pela metade.
+  // Acima de R$ 200 em produtos (ou com cupom de frete): frete grátis.
   const subtotalBeneficio = subtotal - descontoCupom;
-  const precoEntrega = (valor: number, m: 'programada' | 'motoboy') =>
-    cupomAtivo?.tipo === 'frete' ? 0 : freteComBeneficio(valor, m, subtotalBeneficio);
-  const freteValor = precoEntrega(frete.valor, usaProgramada ? 'programada' : 'motoboy');
+  const freteGratis = cupomAtivo?.tipo === 'frete' || subtotalBeneficio >= FRETE_BENEFICIO_A_PARTIR;
+  const freteValor = cupomAtivo?.tipo === 'frete' ? 0 : freteComBeneficio(frete.valor, 'programada', subtotalBeneficio);
   const descontoFrete = cupomAtivo?.tipo === 'frete' ? 0 : frete.valor - freteValor;
   const faltaParaBeneficio = FRETE_BENEFICIO_A_PARTIR - subtotalBeneficio;
   const totalSemPontos = Math.max(0, subtotal - descontoCupom + freteValor);
@@ -368,12 +362,12 @@ export default function CheckoutModal({ onClose }: CheckoutModalProps) {
     // campos e o useCheckout monta o texto. Antes iam nos dois lugares e o
     // endereço do pedido saía com tudo repetido.
     const ruaNumero = [endereco, numero].filter(Boolean).join(', ');
-    // A loja vê nas observações que o pedido vai na coleta da Pex, e qual.
-    // Recalcula na hora do envio: a tela pode ter aberto antes das 12h.
-    const pex = usaProgramada ? calcularEntregaProgramada(cep) : null;
-    const obsPedido = pex
-      ? [pex.observacao, observacoes.trim()].filter(Boolean).join(' | ')
-      : observacoes;
+    // A loja vê nas observações o prazo que o cliente viu e se o frete é
+    // grátis ou ainda precisa ser cotado e combinado.
+    const obsEnvio = envio
+      ? `Envio · prazo informado ${envio.prazo} · frete ${freteGratis ? 'grátis' : 'a combinar no WhatsApp'}`
+      : '';
+    const obsPedido = [obsEnvio, observacoes.trim()].filter(Boolean).join(' | ');
 
     const dadosPedido: Pedido = {
       nome, telefone,
@@ -383,7 +377,7 @@ export default function CheckoutModal({ onClose }: CheckoutModalProps) {
       bairro: bairro || undefined,
       cidade: cidade || undefined,
       complemento: complemento || undefined,
-      pagamento, entrega: usaProgramada ? 'programada' : 'delivery',
+      pagamento, entrega: 'delivery',
       observacoes: obsPedido || undefined,
       total, status: 'pendente', itens: itensCobrados,
     };
@@ -593,52 +587,19 @@ export default function CheckoutModal({ onClose }: CheckoutModalProps) {
                     </span>
                   )}
                 </div>
-                {programada && temMotoboy ? (
-                  <div className={styles.field}>
-                    <label className={styles.label}>Entrega *</label>
-                    <div className={styles.options}>
-                      <label className={styles.optLabel}>
-                        <input type="radio" name="entrega" value="programada" checked={usaProgramada} onChange={() => setModalidade('programada')} />
-                        <span className={styles.optBox}>
-                          <span className={styles.optBoxText}>
-                            <strong>{programada.label}</strong>
-                            <small className={styles.optPrazo}>Entrega para a sua região</small>
-                          </span>
-                          <span className={styles.optPreco}>{fmt(precoEntrega(programada.valor, 'programada'))}</span>
-                        </span>
-                      </label>
-                      <label className={styles.optLabel}>
-                        <input type="radio" name="entrega" value="motoboy" checked={!usaProgramada} onChange={() => setModalidade('motoboy')} />
-                        <span className={styles.optBox}>
-                          <span className={styles.optBoxText}>
-                            <strong>{freteMotoboy.label}</strong>
-                            <small>Mais rápida · todos os dias</small>
-                          </span>
-                          <span className={styles.optPreco}>{fmt(precoEntrega(freteMotoboy.valor, 'motoboy'))}</span>
-                        </span>
-                      </label>
-                    </div>
-                  </div>
-                ) : programada ? (
+                {envio && (
                   <div className={styles.freteBox}>
                     <span className={styles.freteLabel}>
-                      {programada.label} · {programada.regiao}
-                      <small className={styles.fretePrazo}>Entrega para a sua região</small>
+                      Entrega para a sua região
+                      <small className={styles.fretePrazo}>Prazo de entrega: {envio.prazo}</small>
                     </span>
-                    <span className={styles.freteValor}>{fmt(freteValor)}</span>
-                  </div>
-                ) : frete.label && (
-                  <div className={`${styles.freteBox} ${frete.valor === 0 ? styles.freteCombinar : ''}`}>
-                    <span className={styles.freteLabel}>{frete.label}</span>
-                    {frete.valor > 0 && (
-                      <span className={styles.freteValor}>{fmt(freteValor)}</span>
-                    )}
+                    <span className={styles.freteValor}>{freteGratis ? 'Grátis' : 'A combinar'}</span>
                   </div>
                 )}
-                {frete.valor > 0 && cupomAtivo?.tipo !== 'frete' && faltaParaBeneficio > 0 && (
+                {envio && !freteGratis && (
                   <p className={styles.freteDica}>
-                    Faltam <strong>{fmt(faltaParaBeneficio)}</strong> para a Entrega Programada sair grátis
-                    {temMotoboy ? ' e o motoboy pela metade' : ''}.
+                    Cotamos o envio mais rápido e passamos o valor do frete no WhatsApp.
+                    {faltaParaBeneficio > 0 && <> Faltam <strong>{fmt(faltaParaBeneficio)}</strong> para o frete sair grátis.</>}
                   </p>
                 )}
                 <div className={styles.field}>
@@ -736,6 +697,12 @@ export default function CheckoutModal({ onClose }: CheckoutModalProps) {
                     <div className={`${styles.summaryLine} ${styles.summaryLineGold}`}>
                       <span>Preços no Pix: você economiza</span>
                       <span>{fmt(economiaPix)}</span>
+                    </div>
+                  )}
+                  {envio && freteValor === 0 && (
+                    <div className={`${styles.summaryLine} ${freteGratis ? styles.summaryLineGreen : ''}`}>
+                      <span>Frete</span>
+                      <span>{freteGratis ? 'Grátis' : 'A combinar'}</span>
                     </div>
                   )}
                   {freteValor > 0 && (
