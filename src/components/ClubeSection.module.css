@@ -329,3 +329,37 @@
     padding: 18px;
   }
 }
+
+.detalhes {
+  margin-top: 8px;
+}
+
+.detalhes > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  list-style: none;
+  color: var(--gold);
+  font-family: 'Inter', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 6px 0;
+}
+
+.detalhes > summary::-webkit-details-marker {
+  display: none;
+}
+
+.detalhes > summary::after {
+  content: '+';
+  font-size: 16px;
+}
+
+.detalhes[open] > summary::after {
+  content: '−';
+}
+
+.detalhes[open] > summary {
+  margin-bottom: 12px;
+}

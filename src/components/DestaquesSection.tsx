@@ -29,18 +29,10 @@ export default function DestaquesSection() {
     <section id="destaques" className={styles.section} aria-label="Destaques da semana">
       <div className="section-head">
         <div>
-          <div className="section-eyebrow">
-            <span className="num">01</span> Destaques
-          </div>
           <h2 className="section-title">
-            Os queridinhos <em>da casa</em>.
+            {temPromocao ? <>Destaques e <em>ofertas</em></> : <>Mais <em>pedidos</em></>}
           </h2>
         </div>
-        <p className="section-sub">
-          {temPromocao
-            ? 'Seleção da casa com preço de oportunidade. Enquanto durar o estoque.'
-            : 'Seleção da casa: o que mais sai da vitrine, reunido num lugar só.'}
-        </p>
       </div>
 
       <div className={styles.inner}>
@@ -57,7 +49,7 @@ export default function DestaquesSection() {
         </div>
 
         <a href="#produtos" className={styles.verTudo}>
-          Ver toda a vitrine
+          Ver todos os produtos
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M5 12h14M12 5l7 7-7 7" />
           </svg>

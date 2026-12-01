@@ -180,3 +180,10 @@
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
+
+/* Na home com barra inferior (celular), o botão sobe para não cobri-la. */
+@media (max-width: 767px) {
+  :global(body.tem-tabbar) .wrapper {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+}

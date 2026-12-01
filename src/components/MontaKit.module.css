@@ -317,3 +317,10 @@
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
   border-radius: 999px;
 }
+
+/* No celular a barra inferior já leva aos kits: o botão solto só polui. */
+@media (max-width: 767px) {
+  :global(body.tem-tabbar) .flutuante {
+    display: none;
+  }
+}

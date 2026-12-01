@@ -465,3 +465,58 @@
 .product.kitCard.esgotado .imageWrapper {
   opacity: 0.55;
 }
+
+/* Celular (duas colunas): card enxuto, preço e botão de comprar à vista. */
+@media (max-width: 480px) {
+  .productInfo {
+    padding: 12px;
+    gap: 4px;
+  }
+
+  .productMarca {
+    font-size: 9px;
+    margin-bottom: 4px;
+  }
+
+  .productName {
+    font-size: 17px;
+    margin-bottom: 8px;
+  }
+
+  .productDescription,
+  .kitItens {
+    display: none;
+  }
+
+  .productPrice {
+    margin-bottom: 10px;
+    gap: 4px;
+  }
+
+  .priceValue {
+    font-size: 22px;
+  }
+
+  .priceLabel {
+    margin-top: 2px;
+  }
+
+  .priceCartao {
+    margin: -6px 0 10px;
+    font-size: 11px;
+  }
+
+  .productCta {
+    padding: 12px 8px;
+    background: #c9a961;
+    border-color: #c9a961;
+    color: #0a0a0a;
+    font-size: 11px;
+  }
+
+  .productCta:disabled {
+    background: transparent;
+    border-color: #222;
+    color: #666;
+  }
+}
