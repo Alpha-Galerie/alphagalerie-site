@@ -20,6 +20,7 @@ const ICONES: Record<string, string> = {
   arguile: '💨',
   lifestyle: '✦',
   bebidas: '🥃',
+  mercearia: '🛒',
 };
 
 // O que mais se procura: um toque já busca.

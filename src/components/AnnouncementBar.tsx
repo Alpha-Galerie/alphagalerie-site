@@ -7,6 +7,7 @@ const ITEMS = [
   `Frete grátis acima de R$ ${FRETE_BENEFICIO_A_PARTIR}`,
   'Atendimento via WhatsApp',
   'Headshop · Charutaria · Arguile · Lifestyle',
+  'Agora com bebidas e mercearia',
 ];
 
 export default function AnnouncementBar() {
