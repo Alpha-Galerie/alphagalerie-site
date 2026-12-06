@@ -268,3 +268,43 @@ export function calcularEntregaProgramada(cep: string, agora: Date = new Date())
       ` · chega ${DIAS_CURTOS[chegada.getUTCDay()]} ${ddmm(chegada)}`,
   };
 }
+
+// ── Envio por Correios / transportadora ─────────────────────────────────────
+// A loja despacha de Santa Catarina e escolhe na hora o envio mais rápido
+// (Sedex ou transportadora). O cliente vê só o prazo estimado pelo CEP, em
+// dias úteis, já contando o dia de embalar e postar. Acima de
+// FRETE_BENEFICIO_A_PARTIR o frete é grátis; abaixo, a loja cota e combina
+// o valor no WhatsApp.
+
+export interface Envio extends FreteResult {
+  /** "2 a 3 dias úteis" */
+  prazo: string;
+}
+
+// Faixas pelos dois primeiros dígitos do CEP (região postal).
+const PRAZOS_ENVIO: Array<{ de: number; ate: number; min: number; max: number }> = [
+  { de: 88, ate: 89, min: 1, max: 2 }, // Santa Catarina
+  { de: 80, ate: 87, min: 2, max: 3 }, // Paraná
+  { de: 90, ate: 99, min: 2, max: 3 }, // Rio Grande do Sul
+  { de: 1, ate: 9, min: 2, max: 3 }, // São Paulo capital e Grande SP
+  { de: 11, ate: 19, min: 3, max: 4 }, // interior e litoral de SP
+  { de: 20, ate: 39, min: 3, max: 5 }, // RJ, ES e MG
+  { de: 70, ate: 76, min: 3, max: 5 }, // DF, GO e TO
+  { de: 78, ate: 79, min: 4, max: 6 }, // MT, RO e MS
+  { de: 40, ate: 65, min: 4, max: 7 }, // Nordeste
+  { de: 66, ate: 69, min: 6, max: 10 }, // Norte
+  { de: 77, ate: 77, min: 4, max: 7 }, // Tocantins
+];
+
+export function calcularEnvio(cep: string): Envio | null {
+  const digitos = cep.replace(/\D/g, '');
+  if (digitos.length !== 8) return null;
+  const regiao = Number.parseInt(digitos.slice(0, 2), 10);
+  const faixa = PRAZOS_ENVIO.find((f) => regiao >= f.de && regiao <= f.ate);
+  if (!faixa) return null;
+  return {
+    valor: 0,
+    label: 'Envio',
+    prazo: `${faixa.min} a ${faixa.max} dias úteis`,
+  };
+}

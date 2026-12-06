@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calcularEntregaProgramada, calcularFrete, freteComBeneficio } from './frete';
+import { calcularEntregaProgramada, calcularEnvio, calcularFrete, freteComBeneficio } from './frete';
 
 describe('calcularFrete', () => {
   it('returns zero and empty label for empty CEP', () => {
@@ -214,5 +214,23 @@ describe('freteComBeneficio', () => {
     expect(freteComBeneficio(15, 'programada', 200)).toBe(0);
     expect(freteComBeneficio(50, 'motoboy', 200)).toBe(25);
     expect(freteComBeneficio(35, 'motoboy', 320)).toBe(17.5);
+  });
+});
+
+describe('calcularEnvio (prazo estimado pelo CEP)', () => {
+  it('São Paulo capital: 2 a 3 dias úteis', () => {
+    expect(calcularEnvio('01310-100')?.prazo).toBe('2 a 3 dias úteis');
+  });
+  it('Alphaville (Grande SP) também', () => {
+    expect(calcularEnvio('06454-000')?.prazo).toBe('2 a 3 dias úteis');
+  });
+  it('Santa Catarina é o mais rápido', () => {
+    expect(calcularEnvio('88780-000')?.prazo).toBe('1 a 2 dias úteis');
+  });
+  it('Tocantins não cai na faixa de DF/GO', () => {
+    expect(calcularEnvio('77000-000')?.prazo).toBe('4 a 7 dias úteis');
+  });
+  it('CEP incompleto não mostra prazo', () => {
+    expect(calcularEnvio('0131')).toBeNull();
   });
 });

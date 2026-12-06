@@ -227,35 +227,32 @@ describe('CheckoutModal', () => {
   });
 });
 
-describe('CheckoutModal: Entrega Programada (Pex)', () => {
-  // Sexta, 25/09/2026, 12:50 em São Paulo: já passou do corte das 11h.
-  beforeEach(() => {
-    vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(new Date('2026-09-25T12:50:00-03:00'));
-  });
-  afterEach(() => {
-    vi.useRealTimers();
-  });
-
+describe('CheckoutModal: envio por Correios / transportadora', () => {
   async function confirmar() {
     fireEvent.click(screen.getByRole('button', { name: /Confirmar pedido/i }));
     await waitFor(() => expect(submitPedidoMock).toHaveBeenCalledTimes(1));
     return submitPedidoMock.mock.calls[0][0];
   }
 
-  it('vem marcada, mostra quando chega e avisa a loja nas observações', async () => {
+  it('mostra o prazo pelo CEP, sem motoboy nem promessa de mesmo dia', async () => {
     render(<CheckoutModal onClose={vi.fn()} />);
     fillRequiredFields();
 
-    expect(screen.getByLabelText(/Entrega Programada/)).toBeChecked();
-    expect(screen.getByText('Chega amanhã, sábado (26/09)')).toBeInTheDocument();
-    expect(screen.getByLabelText(/Motoboy · Gênesis/)).not.toBeChecked();
+    expect(screen.getByText('Entrega para a sua região')).toBeInTheDocument();
+    expect(screen.getByText('Prazo de entrega: 2 a 3 dias úteis')).toBeInTheDocument();
+    expect(screen.queryByText(/Motoboy|Entrega Programada|mesmo dia|Chega/)).not.toBeInTheDocument();
+  });
 
-    // R$ 100 (sem preço Pix próprio) + R$ 20 (programada no Gênesis).
+  it('abaixo de R$ 200: frete a combinar, cobra só os produtos e avisa a loja', async () => {
+    render(<CheckoutModal onClose={vi.fn()} />);
+    fillRequiredFields();
+
+    expect(screen.getAllByText('A combinar').length).toBeGreaterThan(0);
+    expect(screen.getByText(/Faltam/)).toBeInTheDocument();
     expect(await confirmar()).toMatchObject({
-      total: 120,
-      entrega: 'programada',
-      observacoes: 'Entrega Programada (Pex) · coleta sáb. 26/09 12h · chega sáb. 26/09',
+      total: 100,
+      entrega: 'delivery',
+      observacoes: 'Envio · prazo informado 2 a 3 dias úteis · frete a combinar no WhatsApp',
     });
   });
 
@@ -265,67 +262,29 @@ describe('CheckoutModal: Entrega Programada (Pex)', () => {
     fireEvent.change(screen.getByLabelText(/Observações/i), { target: { value: 'Portão azul' } });
 
     expect((await confirmar()).observacoes).toBe(
-      'Entrega Programada (Pex) · coleta sáb. 26/09 12h · chega sáb. 26/09 | Portão azul'
+      'Envio · prazo informado 2 a 3 dias úteis · frete a combinar no WhatsApp | Portão azul'
     );
   });
 
-  it('cliente pode escolher o motoboy', async () => {
-    render(<CheckoutModal onClose={vi.fn()} />);
-    fillRequiredFields();
-    fireEvent.click(screen.getByLabelText(/Motoboy · Gênesis/));
-
-    const pedido = await confirmar();
-    expect(pedido).toMatchObject({ total: 150, entrega: 'delivery' });
-    expect(pedido.observacoes).toBeUndefined();
-  });
-
-  it('bairro afastado de Santana: motoboy R$ 35, programada segue R$ 15', async () => {
-    render(<CheckoutModal onClose={vi.fn()} />);
-    fillRequiredFields();
-    fireEvent.change(screen.getByLabelText(/CEP/i), { target: { value: '06543-340' } });
-    fireEvent.change(screen.getByLabelText(/Bairro/i), { target: { value: 'Paiol Velho' } });
-
-    const programada = screen.getByLabelText(/Entrega Programada/).closest('label')!;
-    const motoboy = screen.getByLabelText(/Motoboy · Santana de Parnaíba/);
-    expect(programada.textContent).toMatch(/R\$\s?15,00/);
-    expect(motoboy.closest('label')!.textContent).toMatch(/R\$\s?35,00/);
-    fireEvent.click(motoboy);
-    expect(await confirmar()).toMatchObject({ total: 135, entrega: 'delivery' });
-  });
-
-  it('capital de SP: só a Entrega Programada, sem motoboy', async () => {
-    render(<CheckoutModal onClose={vi.fn()} />);
-    fillRequiredFields();
-    fireEvent.change(screen.getByLabelText(/CEP/i), { target: { value: '04538-133' } });
-
-    expect(screen.queryByText(/Motoboy/)).not.toBeInTheDocument();
-    expect(screen.getByText(/Entrega Programada · São Paulo · Sul/)).toBeInTheDocument();
-    expect(screen.getByText(/Faltam/)).toBeInTheDocument();
-    // R$ 100 + R$ 15.
-    expect(await confirmar()).toMatchObject({ total: 115, entrega: 'programada' });
-  });
-
-  it('a partir de R$ 200: Programada grátis e motoboy pela metade', async () => {
+  it('a partir de R$ 200: frete grátis', async () => {
     useCartStore.setState({ items: [{ ...useCartStore.getState().items[0], qtd: 2 }] });
     render(<CheckoutModal onClose={vi.fn()} />);
     fillRequiredFields();
 
     expect(screen.queryByText(/Faltam/)).not.toBeInTheDocument();
-    const motoboy = screen.getByLabelText(/Motoboy · Gênesis/);
-    // Gênesis: motoboy R$ 50 vira R$ 25.
-    expect(motoboy.closest('label')!.textContent).toMatch(/R\$\s?25,00/);
-    expect(screen.getByText(/Frete grátis acima de/)).toBeInTheDocument();
-    expect(await confirmar()).toMatchObject({ total: 200, entrega: 'programada' });
+    expect(screen.getAllByText('Grátis').length).toBeGreaterThan(0);
+    expect(await confirmar()).toMatchObject({
+      total: 200,
+      observacoes: 'Envio · prazo informado 2 a 3 dias úteis · frete grátis',
+    });
   });
 
-  it('fora da Pex e do motoboy: frete a combinar', async () => {
+  it('outro estado: prazo da região', async () => {
     render(<CheckoutModal onClose={vi.fn()} />);
     fillRequiredFields();
-    fireEvent.change(screen.getByLabelText(/CEP/i), { target: { value: '14010-000' } });
+    fireEvent.change(screen.getByLabelText(/CEP/i), { target: { value: '40010-000' } });
 
-    expect(screen.queryByText(/Entrega Programada/)).not.toBeInTheDocument();
-    expect(screen.getAllByText(/a combinar/).length).toBeGreaterThan(0);
-    expect(await confirmar()).toMatchObject({ total: 100, entrega: 'delivery' });
+    expect(screen.getByText('Prazo de entrega: 4 a 7 dias úteis')).toBeInTheDocument();
   });
 });
 
@@ -439,9 +398,9 @@ describe('CheckoutModal com o Alpha Club', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Confirmar pedido/i }));
     await waitFor(() => expect(submitPedidoMock).toHaveBeenCalledTimes(1));
-    // R$ 150 + Entrega Programada no Gênesis 20: o total vai
+    // R$ 150 de produtos (frete a combinar, fora do total): o total vai
     // sem os pontos; o banco abate.
-    expect(submitPedidoMock.mock.calls[0][0]).toMatchObject({ usarCashback: true, total: 170, frete: 20 });
+    expect(submitPedidoMock.mock.calls[0][0]).toMatchObject({ usarCashback: true, total: 150, frete: 0 });
     expect(rpcMock).toHaveBeenCalledWith('consultar_clube', { p_whatsapp: '11999999999' });
   });
 
