@@ -266,6 +266,27 @@
 .cupomOk { color: #4ade80; }
 .cupomErr { color: #ef4444; }
 
+/* ── Aviso de prazo (logística mudou) ── */
+.avisoPrazo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: #2a1d05;
+  border: 1px solid #c9a961;
+  border-left: 4px solid #f59e0b;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #f3e7c8;
+  text-align: left;
+}
+
+.avisoPrazo strong {
+  color: #fbbf24;
+  font-size: 14px;
+}
+
 /* ── Frete box ── */
 .freteBox {
   background: #0a0a0a;
