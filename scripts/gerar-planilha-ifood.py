@@ -7,7 +7,7 @@ from openpyxl.worksheet.table import Table, TableStyleInfo
 
 base, out = sys.argv[1], sys.argv[2]
 MODELO = sys.argv[3] if len(sys.argv) > 3 else None   # planilha-modelo baixada do Portal do Parceiro
-ACRESCIMO = float(sys.argv[4]) if len(sys.argv) > 4 else 0.0  # ex.: 0.15 = +15% no preço do iFood
+TAXA = float(sys.argv[4]) if len(sys.argv) > 4 else 0.15  # comissão do iFood por venda (0.15 = 15%)
 
 
 def ean_interno(pid, vid=0):
@@ -113,9 +113,9 @@ WHITE = Font(bold=True, color='FFFFFF')
 cfg = wb.active
 cfg.title = 'Config'
 cfg['A1'] = 'Integração iFood · Alpha Galerie'; cfg['A1'].font = Font(bold=True, size=14)
-cfg['A3'] = 'Acréscimo no preço do iFood (%)'; cfg['B3'] = 0
+cfg['A3'] = 'Comissão do iFood por venda (%)'; cfg['B3'] = TAXA
 cfg['B3'].number_format = '0%'; cfg['B3'].fill = PatternFill('solid', fgColor='FFF2CC')
-cfg['C3'] = 'Ex.: 0,15 = 15% acima do preço da loja, para cobrir a comissão. Muda aqui e todo o catálogo recalcula.'
+cfg['C3'] = 'Preço iFood = preço da loja ÷ (1 − comissão). Assim, depois do desconto do iFood, sobra o mesmo valor da loja. Ex.: cerveja de R$ 10 com 15% → R$ 11,76 → arredonda para R$ 11,90. Muda aqui e todo o catálogo recalcula.'
 cfg['A4'] = 'Arredondar para terminar em ,90?'; cfg['B4'] = 'Sim'; cfg['B4'].fill = PatternFill('solid', fgColor='FFF2CC')
 cfg['A6'] = 'Gerado do banco do site/retaguarda em 11/12/2026.'
 cfg.column_dimensions['A'].width = 34; cfg.column_dimensions['C'].width = 90
@@ -132,12 +132,12 @@ for n, it in enumerate(itens, start=2):
     vals = []
     for c in cols:
         if c == 'Preço iFood (R$)':
-            p = f'{L("Preço loja (R$)")}{n}*(1+Config!$B$3)'
-            vals.append(f'=IF(Config!$B$4="Sim",IF(Config!$B$3=0,{L("Preço loja (R$)")}{n},CEILING({p},1)-0.1),ROUND({p},2))')
+            p = f'{L("Preço loja (R$)")}{n}/(1-Config!$B$3)'
+            vals.append(f'=IF(Config!$B$4="Sim",IF(Config!$B$3=0,{L("Preço loja (R$)")}{n},CEILING({p}+0.1,1)-0.1),ROUND({p},2))')
         elif c == 'Preço promocional iFood (R$)':
             q = L('Preço promocional loja (R$)')
-            p = f'{q}{n}*(1+Config!$B$3)'
-            vals.append(f'=IF({q}{n}="","",IF(Config!$B$4="Sim",IF(Config!$B$3=0,{q}{n},CEILING({p},1)-0.1),ROUND({p},2)))')
+            p = f'{q}{n}/(1-Config!$B$3)'
+            vals.append(f'=IF({q}{n}="","",IF(Config!$B$4="Sim",IF(Config!$B$3=0,{q}{n},CEILING({p}+0.1,1)-0.1),ROUND({p},2)))')
         else:
             vals.append(it[c])
     ws.append(vals)
@@ -195,8 +195,8 @@ if MODELO:
     mp = m['produtos']
     def pr(v):
         if not v: return None
-        x = v * (1 + ACRESCIMO)
-        return v if ACRESCIMO == 0 else math.ceil(x) - 0.10
+        x = v / (1 - TAXA)
+        return v if TAXA == 0 else math.ceil(round(x + 0.10, 6)) - 0.10
     for n, it in enumerate(itens, start=2):
         preco = pr(it['Preço loja (R$)'])
         promo = pr(it['Preço promocional loja (R$)'])
@@ -216,7 +216,7 @@ if MODELO:
         mp[f'A{n}'].number_format = '0'
         mp[f'D{n}'].number_format = '0'
     m.save(f'{out}/ifood-importacao-produtos.xlsx')
-    print('modelo iFood:', len(itens), 'linhas', 'acrescimo', ACRESCIMO)
+    print('modelo iFood:', len(itens), 'linhas', 'comissao', TAXA)
 
 # CSV (separador ;, preço já calculado = preço loja) para importadores que pedem CSV
 with open(f'{out}/catalogo-ifood-alpha-galerie.csv', 'w', newline='', encoding='utf-8-sig') as f:
