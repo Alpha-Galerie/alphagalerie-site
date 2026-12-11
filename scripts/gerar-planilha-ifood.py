@@ -6,6 +6,15 @@ from openpyxl.utils import get_column_letter
 from openpyxl.worksheet.table import Table, TableStyleInfo
 
 base, out = sys.argv[1], sys.argv[2]
+MODELO = sys.argv[3] if len(sys.argv) > 3 else None   # planilha-modelo baixada do Portal do Parceiro
+ACRESCIMO = float(sys.argv[4]) if len(sys.argv) > 4 else 0.0  # ex.: 0.15 = +15% no preço do iFood
+
+
+def ean_interno(pid, vid=0):
+    # EAN-13 de uso interno (prefixo 2xx é reservado pela GS1 para uso da loja, não colide com EAN de fábrica)
+    b = f'200{pid:04d}{vid:05d}'
+    d = sum(int(c) * (3 if i % 2 else 1) for i, c in enumerate(b))
+    return b + str((10 - d % 10) % 10)
 P = json.load(open(f'{base}/produtos.json'))
 V = json.load(open(f'{base}/variacoes.json'))
 vars_by = {}
@@ -62,17 +71,18 @@ for r in P:
     vs = vars_by.get(pid)
     if vs:
         for v in vs:
-            linhas.append(dict(sku=f'{cod or pid}-{v[0]}', ean='', nome=f'{nome.strip()} - {v[2]}',
+            linhas.append(dict(sku=f'{cod or pid}-{v[0]}', ean='', ean_ifood=ean_interno(pid, v[0]), nome=f'{nome.strip()} - {v[2]}',
                                preco=v[3] if v[3] is not None else preco, promo=None if v[3] is not None else promo,
                                est=v[4] or 0, img=v[6] or (img if img not in ('BASE64',) else ''),
                                variacao=v[2]))
     else:
-        linhas.append(dict(sku=str(cod or pid), ean=(ean or '').strip(), nome=nome.strip(), preco=preco, promo=promo,
+        linhas.append(dict(sku=str(cod or pid), ean=(ean or '').strip(), ean_ifood=(ean or '').strip() or ean_interno(pid), nome=nome.strip(), preco=preco, promo=promo,
                            est=est or 0, img=img if img != 'BASE64' else '', variacao=''))
     for l in linhas:
         row = OrderedDict()
         row['Código interno (SKU)'] = l['sku']
         row['Código de barras (EAN)'] = l['ean']
+        row['Código de barras iFood'] = l['ean_ifood']
         row['Nome do produto'] = re.sub(r'\s+', ' ', l['nome'])[:150]
         row['Descrição'] = (desc or '').strip()
         row['Marca'] = (marca or '').strip() if marca and marca.strip().upper() != l['nome'].strip().upper() else ''
@@ -143,12 +153,12 @@ def style(ws, widths, name):
         for c in row:
             h = ws.cell(1, c.column).value or ''
             if 'R$' in h: c.number_format = '"R$" #,##0.00'
-            if h in ('Código interno (SKU)', 'Código de barras (EAN)'): c.number_format = '@'
+            if h in ('Código interno (SKU)', 'Código de barras (EAN)', 'Código de barras iFood'): c.number_format = '@'
     t = Table(displayName=name, ref=ws.dimensions)
     t.tableStyleInfo = TableStyleInfo(name='TableStyleLight9', showRowStripes=True)
     ws.add_table(t)
 
-style(ws, [14, 16, 48, 40, 18, 20, 20, 12, 12, 12, 12, 9, 10, 20, 50, 34, 9], 'Catalogo')
+style(ws, [14, 16, 16, 48, 40, 18, 20, 20, 12, 12, 12, 12, 9, 10, 20, 50, 34, 9], 'Catalogo')
 
 # --- Fora do iFood
 wf = wb.create_sheet('Fora do iFood')
@@ -156,7 +166,7 @@ fc = ['Motivo'] + list(itens[0].keys())
 wf.append(fc)
 for row, m in fora_rows:
     wf.append([m] + list(row.values()))
-style(wf, [60, 14, 16, 48, 30, 16, 18, 18, 12, 12, 9, 10, 20, 40, 30, 9], 'ForaIfood')
+style(wf, [60, 14, 16, 16, 48, 30, 16, 18, 18, 12, 12, 9, 10, 20, 40, 30, 9], 'ForaIfood')
 
 # --- Resumo
 rs = wb.create_sheet('Resumo', 1)
@@ -176,6 +186,37 @@ for c in rs[rs.max_row - 2]: c.font = Font(bold=True)
 for i, w in enumerate([24, 14, 20, 12, 12, 10], 1): rs.column_dimensions[get_column_letter(i)].width = w
 
 wb.save(f'{out}/catalogo-ifood-alpha-galerie.xlsx')
+
+# --- Planilha no modelo oficial do iFood (aba "produtos")
+if MODELO:
+    import math
+    from openpyxl import load_workbook
+    m = load_workbook(MODELO)
+    mp = m['produtos']
+    def pr(v):
+        if not v: return None
+        x = v * (1 + ACRESCIMO)
+        return v if ACRESCIMO == 0 else math.ceil(x) - 0.10
+    for n, it in enumerate(itens, start=2):
+        preco = pr(it['Preço loja (R$)'])
+        promo = pr(it['Preço promocional loja (R$)'])
+        if promo is not None and preco is not None and promo >= preco: promo = None
+        vals = {
+            'A': int(it['Código de barras iFood']),
+            'B': it['Nome do produto'],
+            'C': round(preco, 2) if preco else None,
+            'D': it['Estoque'],
+            'E': 1 if it['Ativo no iFood'] == 'Sim' else 0,
+            'F': round(promo, 2) if promo else None,
+            'H': str(it['Código interno (SKU)']),
+        }
+        for col, v in vals.items():
+            c = mp[f'{col}{n}']
+            c.value = v
+        mp[f'A{n}'].number_format = '0'
+        mp[f'D{n}'].number_format = '0'
+    m.save(f'{out}/ifood-importacao-produtos.xlsx')
+    print('modelo iFood:', len(itens), 'linhas', 'acrescimo', ACRESCIMO)
 
 # CSV (separador ;, preço já calculado = preço loja) para importadores que pedem CSV
 with open(f'{out}/catalogo-ifood-alpha-galerie.csv', 'w', newline='', encoding='utf-8-sig') as f:
