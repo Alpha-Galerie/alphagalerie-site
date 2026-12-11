@@ -5,7 +5,7 @@ import ProductCard from './ProductCard';
 import Contagem from './Contagem';
 import { percentualDeVolta } from '../lib/clube';
 import { CAMPANHA, campanhaNoAr } from '../lib/campanha';
-import { FRETE_BENEFICIO_A_PARTIR, PEX_CORTE_TEXTO } from '../lib/frete';
+import { FRETE_BENEFICIO_A_PARTIR } from '../lib/frete';
 import styles from './BlackNovemberSection.module.css';
 
 // Faixa da campanha logo abaixo do topo: o que o cliente ganha comprando na
@@ -22,7 +22,6 @@ export default function BlackNovemberSection() {
   const beneficios = [
     volta && { destaque: `${volta}%`, texto: 'de volta em pontos no Alpha Club' },
     { destaque: 'R$ 15', texto: `frete fixo em SP e região · grátis acima de R$ ${FRETE_BENEFICIO_A_PARTIR}` },
-    { destaque: 'Hoje', texto: `pediu até ${PEX_CORTE_TEXTO}, chega hoje na Grande SP` },
   ].filter(Boolean) as { destaque: string; texto: string }[];
 
   return (
@@ -35,7 +34,7 @@ export default function BlackNovemberSection() {
           </h2>
           <Contagem />
           <p className={styles.sub}>
-            Mesmo produto, mais vantagem: cashback, frete fixo e entrega no mesmo dia.
+            Mesmo produto, mais vantagem: cashback e frete fixo.
           </p>
           <div className={styles.ctas}>
             {ofertas.length > 0 ? (

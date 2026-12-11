@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { useCartStore } from '../../store/cart';
 import { useCheckout } from '../../hooks/useCheckout';
 import { loadMercadoPago } from '../../lib/mercadopago';
-import { calcularEntregaProgramada, calcularFrete, FRETE_BENEFICIO_A_PARTIR, freteComBeneficio, PEX_CORTE_TEXTO } from '../../lib/frete';
+import { calcularEntregaProgramada, calcularFrete, FRETE_BENEFICIO_A_PARTIR, freteComBeneficio, AVISO_PRAZO_TITULO, AVISO_PRAZO_TEXTO } from '../../lib/frete';
 import type { FreteResult } from '../../lib/frete';
 import type { Pedido } from '../../types';
 import PixPayment from './PixPayment';
@@ -584,6 +584,10 @@ export default function CheckoutModal({ onClose }: CheckoutModalProps) {
                 )}
 
                 {/* Campos de endereço */}
+                <div className={styles.avisoPrazo} role="alert">
+                  <strong>⚠️ {AVISO_PRAZO_TITULO}</strong>
+                  <span>{AVISO_PRAZO_TEXTO}</span>
+                </div>
                 <div className={styles.field}>
                   <label className={styles.label} htmlFor="co_cep">CEP *</label>
                   <input id="co_cep" type="text" className={styles.input} value={cep} onChange={handleCepChange} placeholder="00000-000" maxLength={9} autoComplete="postal-code" style={{ maxWidth: 180 }} />
@@ -602,8 +606,7 @@ export default function CheckoutModal({ onClose }: CheckoutModalProps) {
                         <span className={styles.optBox}>
                           <span className={styles.optBoxText}>
                             <strong>{programada.label}</strong>
-                            <small className={styles.optPrazo}>{programada.prazo}</small>
-                            <small>Pedidos até {PEX_CORTE_TEXTO} saem no mesmo dia · seg. a sáb., exceto feriados</small>
+                            <small>Seg. a sáb., exceto feriados · prazo confirmado no WhatsApp</small>
                           </span>
                           <span className={styles.optPreco}>{fmt(precoEntrega(programada.valor, 'programada'))}</span>
                         </span>
@@ -624,7 +627,7 @@ export default function CheckoutModal({ onClose }: CheckoutModalProps) {
                   <div className={styles.freteBox}>
                     <span className={styles.freteLabel}>
                       {programada.label} · {programada.regiao}
-                      <small className={styles.fretePrazo}>{programada.prazo}</small>
+                      <small className={styles.fretePrazo}>Prazo confirmado no WhatsApp</small>
                     </span>
                     <span className={styles.freteValor}>{fmt(freteValor)}</span>
                   </div>
@@ -870,6 +873,10 @@ export default function CheckoutModal({ onClose }: CheckoutModalProps) {
             <h2 className={styles.successTitle}>Pedido confirmado!</h2>
             {pedidoId && <p className={styles.successId}>Pedido #{pedidoId}</p>}
             <p className={styles.successMsg}>Em breve entraremos em contato pelo WhatsApp para confirmar os detalhes.</p>
+            <div className={styles.avisoPrazo} role="note">
+              <strong>⚠️ {AVISO_PRAZO_TITULO}</strong>
+              <span>Não fazemos mais entrega no mesmo dia. Vamos te avisar o prazo pelo WhatsApp.</span>
+            </div>
             {pontosGanhoFinal > 0 && clube && (
               <p className={styles.clubeGanho}>
                 Você ganhou <strong>{formatarPontos(pontosGanhoFinal)}</strong> no {clube.nome}. Consulte e use na página inicial da loja.

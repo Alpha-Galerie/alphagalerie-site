@@ -53,6 +53,14 @@ export function calcularFrete(cep: string, bairro = ''): FreteResult {
 // R$ 17,90 (interior) viram R$ 20. CEP fora das faixas = a Pex não atende.
 
 export const PEX_COLETA_HORA = 12;
+
+// Dez/2026: a logística mudou e a loja não garante mais entrega no mesmo dia.
+// O site não mostra prazo calculado ao cliente; o prazo é confirmado pelo
+// WhatsApp depois do pedido. O cálculo continua só para a observação interna.
+export const AVISO_PRAZO_TITULO = 'Atenção: nosso prazo de entrega mudou';
+export const AVISO_PRAZO_TEXTO =
+  'Nossa logística foi ajustada e não fazemos mais entrega no mesmo dia. ' +
+  'Depois do pedido, confirmamos o prazo de entrega com você pelo WhatsApp.';
 // Corte às 11h: dá tempo de separar, embalar e chamar a Pex para a coleta.
 const PEX_CORTE_HORA = 11;
 const PEX_CORTE_MINUTO = 0;
