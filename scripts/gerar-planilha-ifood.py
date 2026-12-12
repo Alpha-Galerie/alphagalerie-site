@@ -8,6 +8,7 @@ from openpyxl.worksheet.table import Table, TableStyleInfo
 base, out = sys.argv[1], sys.argv[2]
 MODELO = sys.argv[3] if len(sys.argv) > 3 else None   # planilha-modelo baixada do Portal do Parceiro
 TAXA = float(sys.argv[4]) if len(sys.argv) > 4 else 0.15  # comissão do iFood por venda (0.15 = 15%)
+DEPS = [d.strip() for d in sys.argv[5].split(',')] if len(sys.argv) > 5 else None  # ex.: 'Mercearia,Bebidas' gera um arquivo só desses departamentos
 
 
 def ean_interno(pid, vid=0):
@@ -197,7 +198,10 @@ if MODELO:
         if not v: return None
         x = v / (1 - TAXA)
         return v if TAXA == 0 else math.ceil(round(x + 0.10, 6)) - 0.10
-    for n, it in enumerate(itens, start=2):
+    sel = [it for it in itens if not DEPS or it['Departamento'] in DEPS]
+    # itens com EAN de fábrica primeiro
+    sel.sort(key=lambda it: (not it['Código de barras (EAN)'], it['Departamento'], it['Nome do produto']))
+    for n, it in enumerate(sel, start=2):
         preco = pr(it['Preço loja (R$)'])
         promo = pr(it['Preço promocional loja (R$)'])
         if promo is not None and preco is not None and promo >= preco: promo = None
@@ -215,7 +219,9 @@ if MODELO:
             c.value = v
         mp[f'A{n}'].number_format = '0'
         mp[f'D{n}'].number_format = '0'
-    m.save(f'{out}/ifood-importacao-produtos.xlsx')
+    nome = 'ifood-importacao-produtos' + ('-' + '-'.join(d.lower() for d in DEPS) if DEPS else '')
+    m.save(f'{out}/{nome}.xlsx')
+    print('arquivo', nome, len(sel), 'linhas;', sum(1 for it in sel if it['Código de barras (EAN)']), 'com EAN de fábrica')
     print('modelo iFood:', len(itens), 'linhas', 'comissao', TAXA)
 
 # CSV (separador ;, preço já calculado = preço loja) para importadores que pedem CSV
